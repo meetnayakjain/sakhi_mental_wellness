@@ -1,0 +1,144 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net default catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Timestamp integrity
+    function isValidCreateTimestamp(data) {
+      return data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    // Entity Validation Helpers
+    function isValidUser(data) {
+      return data.keys().hasAll(['userId', 'name', 'examType', 'targetDate', 'dreamGoal', 'streak'])
+        && data.keys().size() <= 11
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() <= 128
+        && data.examType is string && data.examType.size() <= 64
+        && data.targetDate is string && data.targetDate.size() <= 64
+        && data.dreamGoal is string && data.dreamGoal.size() <= 256
+        && data.streak is int && data.streak >= 0;
+    }
+
+    function isValidJournal(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'content', 'type', 'createdAt'])
+        && data.keys().size() <= 7
+        && data.userId == userId
+        && data.id is string && data.id.size() <= 128
+        && data.content is string && data.content.size() <= 10000
+        && data.type is string && (data.type == 'text' || data.type == 'voice');
+    }
+
+    function isValidMessage(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'role', 'message', 'timestamp'])
+        && data.keys().size() <= 6
+        && data.userId == userId
+        && data.id is string && data.id.size() <= 128
+        && data.message is string && data.message.size() <= 12000
+        && (data.role == 'user' || data.role == 'model');
+    }
+
+    function isValidMemory(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'text', 'category', 'createdAt'])
+        && data.keys().size() <= 6
+        && data.userId == userId
+        && data.text is string && data.text.size() <= 2048
+        && (data.category == 'weakness' || data.category == 'achievement' || data.category == 'challenge' || data.category == 'personal');
+    }
+
+    function isValidAchievement(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'description', 'badgeType', 'unlockedAt'])
+        && data.keys().size() <= 7
+        && data.userId == userId
+        && data.title is string && data.title.size() <= 256
+        && data.description is string && data.description.size() <= 1024
+        && data.badgeType is string && data.badgeType.size() <= 128;
+    }
+
+    function isValidFutureLetter(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'letterContent', 'generatedAt'])
+        && data.keys().size() <= 6
+        && data.userId == userId
+        && data.title is string && data.title.size() <= 256
+        && data.letterContent is string && data.letterContent.size() <= 12000;
+    }
+
+    function isValidInsight(data, userId) {
+      return data.keys().hasAll(['id', 'userId', 'insightText', 'type', 'detectedAt'])
+        && data.keys().size() <= 6
+        && data.userId == userId
+        && data.insightText is string && data.insightText.size() <= 4096
+        && (data.type == 'pattern' || data.type == 'burnout_warning' || data.type == 'study_win' || data.type == 'notice');
+    }
+
+    // Main Match Blocks
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUser(request.resource.data) && isValidCreateTimestamp(request.resource.data);
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUser(request.resource.data)
+        && request.resource.data.userId == resource.data.userId;
+      allow delete: if false; // User accounts cannot be deleted directly via client
+
+      // subcollection matching
+      match /journals/{journalId} {
+        allow list, get: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(journalId) && isValidJournal(request.resource.data, userId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(journalId) && isValidJournal(request.resource.data, userId)
+          && request.resource.data.id == resource.data.id;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(journalId);
+      }
+
+      match /conversations/{chatId} {
+        allow list, get: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(chatId) && isValidMessage(request.resource.data, userId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(chatId) && isValidMessage(request.resource.data, userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(chatId);
+      }
+
+      match /memories/{memoryId} {
+        allow list, get: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(memoryId) && isValidMemory(request.resource.data, userId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(memoryId) && isValidMemory(request.resource.data, userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(memoryId);
+      }
+
+      match /achievements/{achievementId} {
+        allow list, get: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(achievementId) && isValidAchievement(request.resource.data, userId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(achievementId) && isValidAchievement(request.resource.data, userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(achievementId);
+      }
+
+      match /futureLetters/{letterId} {
+        allow list, get: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(letterId) && isValidFutureLetter(request.resource.data, userId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(letterId) && isValidFutureLetter(request.resource.data, userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(letterId);
+      }
+
+      match /insights/{insightId} {
+        allow list, get: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(insightId) && isValidInsight(request.resource.data, userId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(insightId) && isValidInsight(request.resource.data, userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(insightId);
+      }
+    }
+  }
+}

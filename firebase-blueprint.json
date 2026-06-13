@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information and exam preparation settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "User unique identifier" },
+        "name": { "type": "string", "description": "Student's display name" },
+        "examType": { "type": "string", "description": "The competitive exam they are preparing for (JEE, NEET, etc.)" },
+        "targetDate": { "type": "string", "description": "The ISO date of the competitive exam" },
+        "dreamGoal": { "type": "string", "description": "The student's ultimate dream target" },
+        "stressFactors": { "type": "array", "description": "List of triggers causing stress" },
+        "streak": { "type": "integer", "description": "Current consecutive study check-in days" },
+        "lastCheckInDate": { "type": "string", "description": "The last ISO string date when the user checked in" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp" },
+        "comfortMode": { "type": "boolean", "description": "Whether comfort mode is active" }
+      },
+      "required": ["userId", "name", "examType", "targetDate", "dreamGoal", "streak"]
+    },
+    "Journal": {
+      "title": "Journal Entry",
+      "description": "Daily student journals and physical/voice thoughts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Journal ID" },
+        "userId": { "type": "string", "description": "Owner user mapping" },
+        "content": { "type": "string", "description": "Raw journal body text" },
+        "type": { "type": "string", "description": "Journal mode (text or voice)" },
+        "analysis": {
+          "type": "object",
+          "description": "Result of Gemini emotional and stress analysis"
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["id", "userId", "content", "type", "createdAt"]
+    },
+    "ConversationMessage": {
+      "title": "Chat Message",
+      "description": "Conversational exchange message history with Sakhi",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique message ID" },
+        "userId": { "type": "string", "description": "Student user ID" },
+        "role": { "type": "string", "description": "Message author role (user or model)" },
+        "message": { "type": "string", "description": "Text message content" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Message sending timestamp" }
+      },
+      "required": ["id", "userId", "role", "message", "timestamp"]
+    },
+    "Memory": {
+      "title": "Memory Segment",
+      "description": "Short long-term memories extracted by Sakhi",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique memory ID" },
+        "userId": { "type": "string", "description": "Associated user ID" },
+        "text": { "type": "string", "description": "A descriptive memory statement" },
+        "category": { "type": "string", "description": "Categorization of memory (e.g. weakness, achievement, challenge, personal)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Time of memory creation" }
+      },
+      "required": ["id", "userId", "text", "category", "createdAt"]
+    },
+    "Achievement": {
+      "title": "Achievement Badge",
+      "description": "Consistency rewards and motivational milestone accomplishments",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique ID" },
+        "userId": { "type": "string", "description": "User owner ID" },
+        "title": { "type": "string", "description": "Badge title" },
+        "description": { "type": "string", "description": "Achievement explanation" },
+        "badgeType": { "type": "string", "description": "Visual tag/type" },
+        "unlockedAt": { "type": "string", "format": "date-time", "description": "Unlock timestamp" }
+      },
+      "required": ["id", "userId", "title", "description", "badgeType", "unlockedAt"]
+    },
+    "FutureLetter": {
+      "title": "Future Self Letter",
+      "description": "Personalized letter from the user's future self",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique reference ID" },
+        "userId": { "type": "string", "description": "User ID" },
+        "title": { "type": "string", "description": "Custom letter title" },
+        "letterContent": { "type": "string", "description": "Letter body copy" },
+        "generatedAt": { "type": "string", "format": "date-time", "description": "Generation timestamp" }
+      },
+      "required": ["id", "userId", "title", "letterContent", "generatedAt"]
+    },
+    "Insight": {
+      "title": "Hidden Stress Insight",
+      "description": "Gemini-extracted patterns, stress trends, and warnings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Insight item ID" },
+        "userId": { "type": "string", "description": "Associated user" },
+        "insightText": { "type": "string", "description": "Conversational stress/pattern discovery insights text" },
+        "type": { "type": "string", "description": "Warning level, e.g. pattern or study_win or warning" },
+        "detectedAt": { "type": "string", "format": "date-time", "description": "Discovery time" }
+      },
+      "required": ["id", "userId", "insightText", "type", "detectedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User's main account document"
+    },
+    "/users/{userId}/journals/{journalId}": {
+      "schema": "Journal",
+      "description": "A single study diary/journal entry with Gemini analysis"
+    },
+    "/users/{userId}/conversations/{chatId}": {
+      "schema": "ConversationMessage",
+      "description": "Chronological chat threads with Sakhi"
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": "Memory",
+      "description": "Sakhi's memory notebook of historical struggles and wins"
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": "Achievement",
+      "description": "Unlocked status milestones and consistency badges"
+    },
+    "/users/{userId}/futureLetters/{letterId}": {
+      "schema": "FutureLetter",
+      "description": "Collection of Future Self Letters created for deep motivation"
+    },
+    "/users/{userId}/insights/{insightId}": {
+      "schema": "Insight",
+      "description": "Extracted hidden stress patterns, watchdog status, and notices"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Sakhi",
+  "description": "Your supportive AI companion for competitive exam students (JEE, NEET, UPSC, CAT, GATE, CUET).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
